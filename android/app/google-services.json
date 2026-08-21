@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "736975590049",
+    "project_id": "presspilot-ttac",
+    "storage_bucket": "presspilot-ttac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736975590049:android:186ca6e3a89f527c3156e0",
+        "android_client_info": {
+          "package_name": "com.thetinyappcompany.presspilot"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBm1ZZJeW4_nhvkO61XbazsGfwHWRpFI0M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

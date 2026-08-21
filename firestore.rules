@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Onboarding lead capture: clients may only CREATE fully-validated lead
+    // docs - never read, update or delete them. Consumed from the console.
+    match /leads/{leadId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['name', 'email', 'phone', 'company', 'designation',
+           'personaType', 'heardFrom', 'intent',
+           'capturedAt', 'createdAt', 'platform', 'appVersion']) &&
+        // Journey bifurcation. Optional so pre-intent app versions (and
+        // their boot retries) keep writing valid docs.
+        (!request.resource.data.keys().hasAny(['intent']) ||
+          request.resource.data.intent in ['signin', 'signup']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 200 &&
+        request.resource.data.email is string &&
+        request.resource.data.email.matches('.+@.+\\..+') &&
+        request.resource.data.email.size() <= 254 &&
+        // Phone is optional in the wizard: empty string or a plausible number.
+        request.resource.data.phone is string &&
+        (request.resource.data.phone.size() == 0 ||
+          (request.resource.data.phone.size() >= 7 &&
+           request.resource.data.phone.size() <= 20)) &&
+        request.resource.data.company is string &&
+        request.resource.data.company.size() > 0 &&
+        request.resource.data.company.size() <= 200 &&
+        request.resource.data.designation is string &&
+        request.resource.data.designation.size() > 0 &&
+        request.resource.data.designation.size() <= 200 &&
+        // Attribution answers are optional ("Prefer not to say" → empty).
+        request.resource.data.personaType is string &&
+        request.resource.data.personaType.size() <= 100 &&
+        request.resource.data.heardFrom is string &&
+        request.resource.data.heardFrom.size() <= 100 &&
+        request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+    // Push relays: the app (anonymous SDK, like leads) creates a relay doc
+    // keyed by an unguessable auto-id, then registers a Press webhook that
+    // targets it. The Cloud Function reads relays via the admin SDK (bypasses
+    // these rules). Clients may create their relay, refresh their FCM tokens,
+    // and delete it (the kill switch) — but never read one back (the secret
+    // hash and other devices' tokens stay private; the id is the boundary).
+    match /relays/{relayId} {
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['secretHash', 'fcmTokens', 'events', 'profileKey', 'region',
+           'createdAt']) &&
+        request.resource.data.secretHash is string &&
+        request.resource.data.secretHash.size() == 64 &&
+        request.resource.data.fcmTokens is list &&
+        request.resource.data.fcmTokens.size() >= 1 &&
+        request.resource.data.fcmTokens.size() <= 20 &&
+        request.resource.data.events is list &&
+        request.resource.data.profileKey is string &&
+        request.resource.data.profileKey.size() <= 400 &&
+        request.resource.data.region is string &&
+        request.resource.data.createdAt == request.time;
+      // Token refresh only — the secret/events/profile stay immutable.
+      allow update: if
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['fcmTokens', 'updatedAt']) &&
+        request.resource.data.fcmTokens is list &&
+        request.resource.data.fcmTokens.size() <= 20;
+      allow delete: if true;
+      allow read: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

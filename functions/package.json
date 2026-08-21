@@ -1,0 +1,19 @@
+{
+  "name": "presspilot-functions",
+  "description": "PressPilot webhook → FCM relay (Press outbound webhook to Firebase Cloud Messaging)",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "serve": "firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.1"
+  }
+}
